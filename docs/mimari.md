@@ -54,6 +54,7 @@ flowchart TD
 | `ws` | Telefonla konuşur, bozuk mesajı eler | Oyun kuralı |
 | `protocol` | JSON mesajlarının biçimi | Bağlantı, oda |
 | `bot` | Sahte oyuncu | Sunucunun içi |
+| `apidocs` | Mesajların belgesini `/docs` sayfasında gösterir | Oyun, oda, bağlantı |
 
 Oklar tek yönlüdür, hep içe doğru gider. `rules` kimseyi tanımaz; bu yüzden sunucu olmadan test edilir ve ağ kodu
 değişince bozulmaz. Bu düzene "ports and adapters" (hexagonal) denir: ortada oyun, kenarlarda dış dünya.

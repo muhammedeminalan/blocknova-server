@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BlockNova düello sunucusu: mesajlar</title>
+  <!-- Belgeyi çizen hazır bileşen. Sürüm sabittir; integrity, dosya bir gün değiştirilirse
+       tarayıcının onu çalıştırmamasını sağlar. Sürüm değişince integrity de değişir. -->
+  <link rel="stylesheet" crossorigin="anonymous"
+        href="https://cdn.jsdelivr.net/npm/@asyncapi/react-component@3.3.5/styles/default.min.css"
+        integrity="sha256-TMhO7Rttv4QyTaqhfHY4cuRcgy2q/B5YRSKB2s/7DMs=">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif }
+    #docs p.wait { padding: 24px }
+    /* Bileşen etiketleri büyük harfe çevirir; Türkçe sayfada "i", "İ" olur ve adlar bozulur. */
+    #docs .uppercase { text-transform: none }
+    /* Kod adlarının çevresine eklenen ters tırnaklar kalksın. */
+    #docs code::before, #docs code::after { content: none }
+  </style>
+</head>
+<body>
+  <div id="docs">
+    <p class="wait">Belge yükleniyor… Açılmazsa: <a href="/docs/asyncapi.json">asyncapi.json</a></p>
+  </div>
+  <script crossorigin="anonymous"
+          src="https://cdn.jsdelivr.net/npm/@asyncapi/react-component@3.3.5/browser/standalone/index.js"
+          integrity="sha256-rhTylGEdgMvbsped479fLPw8WwE6w3I23XT6ETVSULo="></script>
+  <script>
+    AsyncApiStandalone.render({
+      schema: { url: new URL("/docs/asyncapi.json", location.href).href },
+      config: {
+        show: { sidebar: true, errors: false, messages: false }, // mesajlar zaten yönlerine göre listelenir
+        expand: { messageExamples: true },
+        receiveLabel: "Telefon → sunucu",
+        sendLabel: "Sunucu → telefon",
+      },
+    }, document.getElementById("docs"));
+  </script>
+</body>
+</html>

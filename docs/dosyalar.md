@@ -76,6 +76,16 @@ Ağ, saat ve rastgelelik bilmez. Aynı girdiye her zaman aynı cevabı verir.
 | `limit.go` | Hız sınırları: çok mesaj atanı ve kod tahmin edeni durdurur |
 | `handler_test.go` | Gerçek ağda bot maçları: kopma, 25 maç aynı anda, bozuk mesajlar |
 
+## `internal/apidocs/`: tarayıcıda okunan belge
+
+| Dosya | İşi |
+|---|---|
+| `doc.go` | Paketin tanıtımı |
+| `asyncapi.json` | Bütün mesajlar, AsyncAPI biçiminde (WebSocket'in Swagger'ı) |
+| `page.html` | `/docs` adresinde açılan sayfa; belgeyi hazır bir bileşenle çizer |
+| `apidocs.go` | Bu iki dosyayı tarayıcıya verir |
+| `apidocs_test.go` | Koda eklenen mesaj ya da alan belgeye yazılmazsa kalır |
+
 ## `internal/bot/` ve denetim
 
 | Dosya | İşi |
@@ -103,7 +113,7 @@ Ağ, saat ve rastgelelik bilmez. Aynı girdiye her zaman aynı cevabı verir.
 | Maç süresi, bekleme süresi | `internal/room/room.go`, `DefaultConfig` |
 | Kopana tanınan süre | Aynı yer, `Grace` |
 | Kodun uzunluğu | `internal/lobby/lobby.go`; Android'de `RoomCode` da değişir |
-| Yeni mesaj | `room/event.go` → `ws/encode.go` → `protocol/protocol.go` → `docs/protokol.md` |
+| Yeni mesaj | `room/event.go` → `ws/encode.go` → `protocol/protocol.go` → `apidocs/asyncapi.json` → `docs/protokol.md` |
 | Puanlar | Önce `/kural-degistir`; üç dil birlikte değişir |
 
 ## Okuma sırası

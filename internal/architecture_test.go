@@ -30,6 +30,7 @@ var allowed = map[string][]string{
 	"lobby":    {"room"},
 	"protocol": {"rules"},
 	"ws":       {"lobby", "room", "protocol", "rules"},
+	"apidocs":  {},                    // iki sabit dosya verir; koda yalnızca testi bakar
 	"bot":      {"protocol", "rules"}, // sahte oyuncu: sunucunun içini değil, yalnızca mesajları bilir
 }
 

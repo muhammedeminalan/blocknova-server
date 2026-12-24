@@ -1,0 +1,905 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "BlockNova düello sunucusu",
+    "version": "1.0.0",
+    "description": "İki oyuncunun aynı parçalarla 2 dakika yarıştığı düellonun mesajları. Hepsi tek bir WebSocket üzerinden, JSON olarak gider.\n\n**Bir maçın sırası**\n\n1. Ada bağlanır, `create` der; `room` ile kodu alır.\n2. Efe bağlanır, kodla `join` der.\n3. İkisine de `opponent` ve `check` gelir, ikisi de `ready` der.\n4. `start` gelir. Her `move` için oynayana `ack`, rakibe `progress` gider.\n5. Süre bitince telefonlar `done` der, sunucu `result` ile sonucu açıklar.\n\n**Bilmen gerekenler**\n\n- Değeri sıfır, boş ya da `false` olan alan hiç gönderilmez. Eksik alanı sıfır say.\n- Bağlandıktan sonra ilk mesaj 10 saniye içinde gelmeli.\n- Bir mesaj en çok 1 KB olabilir. Saniyede 10 mesaj gönderilebilir, bir anda en çok 60.\n- Kopan oyuncu 10 saniye içinde `resume` ile dönerse maç sürer."
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "render": {
+      "host": "blocknova-server.onrender.com",
+      "protocol": "wss",
+      "description": "Deneme sunucusu. Boşta kalınca uyur; ilk bağlantı bir dakika sürebilir."
+    },
+    "yerel": {
+      "host": "localhost:8080",
+      "protocol": "ws",
+      "description": "Kendi bilgisayarın (`make run`)."
+    }
+  },
+  "channels": {
+    "duel": {
+      "address": "/v1/duel",
+      "title": "Düello bağlantısı",
+      "description": "Her oyuncu bir bağlantı açar; bağlantı maç boyunca açık kalır.",
+      "messages": {
+        "create": {
+          "$ref": "#/components/messages/create"
+        },
+        "join": {
+          "$ref": "#/components/messages/join"
+        },
+        "resume": {
+          "$ref": "#/components/messages/resume"
+        },
+        "ready": {
+          "$ref": "#/components/messages/ready"
+        },
+        "move": {
+          "$ref": "#/components/messages/move"
+        },
+        "done": {
+          "$ref": "#/components/messages/done"
+        },
+        "rematchRequest": {
+          "$ref": "#/components/messages/rematchRequest"
+        },
+        "leave": {
+          "$ref": "#/components/messages/leave"
+        },
+        "room": {
+          "$ref": "#/components/messages/room"
+        },
+        "opponent": {
+          "$ref": "#/components/messages/opponent"
+        },
+        "check": {
+          "$ref": "#/components/messages/check"
+        },
+        "start": {
+          "$ref": "#/components/messages/start"
+        },
+        "ack": {
+          "$ref": "#/components/messages/ack"
+        },
+        "progress": {
+          "$ref": "#/components/messages/progress"
+        },
+        "result": {
+          "$ref": "#/components/messages/result"
+        },
+        "rematchOffer": {
+          "$ref": "#/components/messages/rematchOffer"
+        },
+        "closed": {
+          "$ref": "#/components/messages/closed"
+        },
+        "error": {
+          "$ref": "#/components/messages/error"
+        }
+      }
+    }
+  },
+  "operations": {
+    "phoneToServer": {
+      "action": "receive",
+      "title": "Telefonun gönderdikleri",
+      "summary": "Telefonun sunucuya gönderdiği mesajlar.",
+      "channel": {
+        "$ref": "#/channels/duel"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/duel/messages/create"
+        },
+        {
+          "$ref": "#/channels/duel/messages/join"
+        },
+        {
+          "$ref": "#/channels/duel/messages/resume"
+        },
+        {
+          "$ref": "#/channels/duel/messages/ready"
+        },
+        {
+          "$ref": "#/channels/duel/messages/move"
+        },
+        {
+          "$ref": "#/channels/duel/messages/done"
+        },
+        {
+          "$ref": "#/channels/duel/messages/rematchRequest"
+        },
+        {
+          "$ref": "#/channels/duel/messages/leave"
+        }
+      ]
+    },
+    "serverToPhone": {
+      "action": "send",
+      "title": "Sunucunun gönderdikleri",
+      "summary": "Sunucunun telefona gönderdiği mesajlar.",
+      "channel": {
+        "$ref": "#/channels/duel"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/duel/messages/room"
+        },
+        {
+          "$ref": "#/channels/duel/messages/opponent"
+        },
+        {
+          "$ref": "#/channels/duel/messages/check"
+        },
+        {
+          "$ref": "#/channels/duel/messages/start"
+        },
+        {
+          "$ref": "#/channels/duel/messages/ack"
+        },
+        {
+          "$ref": "#/channels/duel/messages/progress"
+        },
+        {
+          "$ref": "#/channels/duel/messages/result"
+        },
+        {
+          "$ref": "#/channels/duel/messages/rematchOffer"
+        },
+        {
+          "$ref": "#/channels/duel/messages/closed"
+        },
+        {
+          "$ref": "#/channels/duel/messages/error"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "create": {
+        "name": "create",
+        "title": "create",
+        "summary": "Oda kur. Bağlanınca ilk mesaj budur, join ya da resume.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "proto",
+            "rules"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "create"
+            },
+            "proto": {
+              "$ref": "#/components/schemas/proto"
+            },
+            "rules": {
+              "$ref": "#/components/schemas/rules"
+            },
+            "name": {
+              "$ref": "#/components/schemas/name"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "create",
+              "proto": 1,
+              "rules": 1,
+              "name": "Ada"
+            }
+          }
+        ]
+      },
+      "join": {
+        "name": "join",
+        "title": "join",
+        "summary": "Kodu girilen odaya katıl. İlk mesajdır.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "proto",
+            "rules",
+            "code"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "join"
+            },
+            "proto": {
+              "$ref": "#/components/schemas/proto"
+            },
+            "rules": {
+              "$ref": "#/components/schemas/rules"
+            },
+            "name": {
+              "$ref": "#/components/schemas/name"
+            },
+            "code": {
+              "$ref": "#/components/schemas/code"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "join",
+              "proto": 1,
+              "rules": 1,
+              "name": "Efe",
+              "code": "K7M2QX"
+            }
+          }
+        ]
+      },
+      "resume": {
+        "name": "resume",
+        "title": "resume",
+        "summary": "Bağlantım kopmuştu, yerime dönüyorum. İlk mesajdır.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "proto",
+            "rules",
+            "code",
+            "token"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "resume"
+            },
+            "proto": {
+              "$ref": "#/components/schemas/proto"
+            },
+            "rules": {
+              "$ref": "#/components/schemas/rules"
+            },
+            "code": {
+              "$ref": "#/components/schemas/code"
+            },
+            "token": {
+              "$ref": "#/components/schemas/token"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "resume",
+              "proto": 1,
+              "rules": 1,
+              "code": "K7M2QX",
+              "token": "K3N7QXW2ZB5TMR4VYHJ6PDCA2S"
+            }
+          }
+        ]
+      },
+      "ready": {
+        "name": "ready",
+        "title": "ready",
+        "summary": "\"Orada mısın?\" (check) sorusunun cevabı. İki oyuncu da deyince geri sayım başlar.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "ready"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "ready"
+            }
+          }
+        ]
+      },
+      "move": {
+        "name": "move",
+        "title": "move",
+        "summary": "Bir hamle. score ve board telefonun kendi hesabıdır; sunucununkiyle tutmazsa maç sayılmaz.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "round",
+            "seq",
+            "board"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "move"
+            },
+            "round": {
+              "$ref": "#/components/schemas/round"
+            },
+            "seq": {
+              "type": "integer",
+              "description": "Hamlenin numarası. Her turda 1'den başlar, birer artar.",
+              "minimum": 1,
+              "maximum": 600
+            },
+            "slot": {
+              "type": "integer",
+              "description": "Üç parçadan hangisi?",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "row": {
+              "type": "integer",
+              "description": "Parçanın sol üst köşesinin satırı.",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "col": {
+              "type": "integer",
+              "description": "Parçanın sol üst köşesinin sütunu.",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "score": {
+              "type": "integer",
+              "description": "Hamleden sonra telefonun hesapladığı puan."
+            },
+            "board": {
+              "$ref": "#/components/schemas/board"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "move",
+              "round": 1,
+              "seq": 1,
+              "row": 3,
+              "score": 5,
+              "board": "0000000001000000"
+            }
+          }
+        ]
+      },
+      "done": {
+        "name": "done",
+        "title": "done",
+        "summary": "Sürem bitti, başka hamlem yok.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "round"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "done"
+            },
+            "round": {
+              "$ref": "#/components/schemas/round"
+            },
+            "seq": {
+              "type": "integer",
+              "description": "Son hamlemin numarası. Hiç oynamadıysam gönderilmez.",
+              "minimum": 0,
+              "maximum": 600
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "done",
+              "round": 1,
+              "seq": 42
+            }
+          }
+        ]
+      },
+      "rematchRequest": {
+        "name": "rematch",
+        "title": "rematch (istek)",
+        "summary": "Tekrar oynamak istiyorum. İki oyuncu da isterse yeni tur başlar.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "rematch"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "rematch"
+            }
+          }
+        ]
+      },
+      "leave": {
+        "name": "leave",
+        "title": "leave",
+        "summary": "Çıkıyorum, geri dönmeyeceğim.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "leave"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "leave"
+            }
+          }
+        ]
+      },
+      "room": {
+        "name": "room",
+        "title": "room",
+        "summary": "Odadasın. Odaya girince ve kopup dönünce ilk gelen mesajdır.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "code",
+            "token"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "room"
+            },
+            "code": {
+              "$ref": "#/components/schemas/code"
+            },
+            "token": {
+              "$ref": "#/components/schemas/token"
+            },
+            "expiresMs": {
+              "type": "integer",
+              "description": "Arkadaşın gelmezse oda kaç milisaniye sonra kapanır? Oda doluysa gönderilmez."
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "room",
+              "code": "K7M2QX",
+              "token": "K3N7QXW2ZB5TMR4VYHJ6PDCA2S",
+              "expiresMs": 600000
+            }
+          }
+        ]
+      },
+      "opponent": {
+        "name": "opponent",
+        "title": "opponent",
+        "summary": "Rakibin durumu. Gelince, kopunca, dönünce ve çıkınca gönderilir.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "name"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "opponent"
+            },
+            "name": {
+              "$ref": "#/components/schemas/name"
+            },
+            "connected": {
+              "type": "boolean",
+              "description": "Şu an bağlı mı? Alan yoksa bağlı değildir."
+            },
+            "left": {
+              "type": "boolean",
+              "description": "Kendi isteğiyle çıktı mı? Çıktıysa geri gelmez."
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "opponent",
+              "name": "Efe",
+              "connected": true
+            }
+          }
+        ]
+      },
+      "check": {
+        "name": "check",
+        "title": "check",
+        "summary": "Orada mısın? Oyuncu ekrandaysa ready ile cevap verilir.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "check"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "check"
+            }
+          }
+        ]
+      },
+      "start": {
+        "name": "start",
+        "title": "start",
+        "summary": "Tur başlıyor. İki oyuncuya aynı parçalar gider.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "round",
+            "countdownMs",
+            "durationMs",
+            "pieces"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "start"
+            },
+            "round": {
+              "$ref": "#/components/schemas/round"
+            },
+            "countdownMs": {
+              "type": "integer",
+              "description": "Oyunun başlamasına kalan süre (3-2-1)."
+            },
+            "durationMs": {
+              "type": "integer",
+              "description": "Oyunun süresi."
+            },
+            "pieces": {
+              "type": "array",
+              "description": "Turun bütün parçaları, üçerli gruplar halinde. Önündeki üçlü bitince sıradaki gelir. Örnekte kısaltıldı.",
+              "items": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "description": "Parçanın adı. Çizimleri: internal/rules/shapes.go"
+                }
+              }
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "start",
+              "round": 1,
+              "countdownMs": 3000,
+              "durationMs": 120000,
+              "pieces": [
+                [
+                  "miniLUp",
+                  "diagonal2Down",
+                  "horizontal4"
+                ],
+                [
+                  "diagonal2Up",
+                  "vertical3",
+                  "horizontal3"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "ack": {
+        "name": "ack",
+        "title": "ack",
+        "summary": "Bu numaraya kadar bütün hamlelerini aldım.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "ack"
+            },
+            "seq": {
+              "type": "integer",
+              "description": "Alınan son hamlenin numarası. Hiç hamle alınmadıysa gönderilmez.",
+              "minimum": 0,
+              "maximum": 600
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "ack",
+              "seq": 1
+            }
+          }
+        ]
+      },
+      "progress": {
+        "name": "progress",
+        "title": "progress",
+        "summary": "Rakibin puanı ve tahtası. Rakibin her hamlesinde gelir.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "board"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "progress"
+            },
+            "score": {
+              "type": "integer",
+              "description": "Rakibin puanı."
+            },
+            "board": {
+              "$ref": "#/components/schemas/board"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "progress",
+              "score": 5,
+              "board": "0000000001000000"
+            }
+          }
+        ]
+      },
+      "result": {
+        "name": "result",
+        "title": "result",
+        "summary": "Turun sonucu. Kazananı yalnızca sunucu ilan eder.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "outcome",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "result"
+            },
+            "outcome": {
+              "$ref": "#/components/schemas/outcome"
+            },
+            "score": {
+              "type": "integer",
+              "description": "Senin puanın."
+            },
+            "opponentScore": {
+              "type": "integer",
+              "description": "Rakibinin puanı."
+            },
+            "reason": {
+              "$ref": "#/components/schemas/resultReason"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "result",
+              "outcome": "won",
+              "score": 1685,
+              "opponentScore": 1185,
+              "reason": "score"
+            }
+          }
+        ]
+      },
+      "rematchOffer": {
+        "name": "rematch",
+        "title": "rematch (teklif)",
+        "summary": "Rakibin tekrar oynamak istiyor.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "rematch"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "rematch"
+            }
+          }
+        ]
+      },
+      "closed": {
+        "name": "closed",
+        "title": "closed",
+        "summary": "Oda kapandı. Ardından bağlantı da kapanır.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "closed"
+            },
+            "reason": {
+              "$ref": "#/components/schemas/closedReason"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "closed",
+              "reason": "expired"
+            }
+          }
+        ]
+      },
+      "error": {
+        "name": "error",
+        "title": "error",
+        "summary": "Odaya girilemedi. Ardından bağlantı kapanır.",
+        "payload": {
+          "type": "object",
+          "required": [
+            "type",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "error"
+            },
+            "reason": {
+              "$ref": "#/components/schemas/errorReason"
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "type": "error",
+              "reason": "room_not_found"
+            }
+          }
+        ]
+      }
+    },
+    "schemas": {
+      "proto": {
+        "type": "integer",
+        "description": "Mesaj biçiminin sürümü. Şu an 1."
+      },
+      "rules": {
+        "type": "integer",
+        "description": "Oyun kurallarının sürümü. Şu an 1."
+      },
+      "name": {
+        "type": "string",
+        "description": "Oyuncunun adı. 20 karakterden uzunsa kısaltılır, boşsa sunucu bir ad verir."
+      },
+      "code": {
+        "type": "string",
+        "description": "Oda kodu: 6 karakter. Karışan I, L, O, 0 ve 1 kullanılmaz; küçük harf de kabul edilir.",
+        "pattern": "^[A-HJKMNP-Za-hjkmnp-z2-9]{6}$",
+        "examples": [
+          "K7M2QX"
+        ]
+      },
+      "token": {
+        "type": "string",
+        "description": "Koltuğun gizli anahtarı. `room` mesajıyla gelir, kopunca geri dönmek için kullanılır. Başkasına gösterilmez."
+      },
+      "round": {
+        "type": "integer",
+        "description": "Kaçıncı tur? 1'den başlar; tekrar oynayınca artar.",
+        "minimum": 1
+      },
+      "board": {
+        "type": "string",
+        "description": "8×8 tahta, 16 haneli onaltılık metin. Her bit bir hücredir: bit = satır × 8 + sütun.",
+        "pattern": "^[0-9a-f]{16}$",
+        "examples": [
+          "0000000001000000"
+        ]
+      },
+      "outcome": {
+        "type": "string",
+        "description": "Senin açından sonuç.\n\n- `won`: kazandın\n- `lost`: kaybettin\n- `draw`: berabere\n- `void`: maç sayılmadı",
+        "enum": [
+          "won",
+          "lost",
+          "draw",
+          "void"
+        ]
+      },
+      "resultReason": {
+        "type": "string",
+        "description": "Sonucun nedeni.\n\n- `score`: süre doldu, puanlara bakıldı\n- `opponent_left`: oyunculardan biri çıktı, kalan kazandı\n- `opponent_dropped`: oyunculardan biri kopup 10 saniyede dönmedi, kalan kazandı\n- `both_dropped`: ikisi de koptu\n- `rule_mismatch`: telefon ile sunucu farklı puan hesapladı",
+        "enum": [
+          "score",
+          "opponent_left",
+          "opponent_dropped",
+          "both_dropped",
+          "rule_mismatch"
+        ]
+      },
+      "closedReason": {
+        "type": "string",
+        "description": "Odanın kapanma nedeni.\n\n- `expired`: bekleme süresi doldu\n- `opponent_left`: oyunculardan biri çıktı\n- `server_restarting`: sunucu güncelleniyor\n- `server_error`: beklenmeyen hata",
+        "enum": [
+          "expired",
+          "opponent_left",
+          "server_restarting",
+          "server_error"
+        ]
+      },
+      "errorReason": {
+        "type": "string",
+        "description": "Odaya girememe nedeni.\n\n- `room_not_found`: kod ya da anahtar yanlış, oda kapanmış olabilir\n- `room_full`: odada iki kişi var\n- `upgrade_required`: uygulama eski\n- `server_restarting`: sunucu güncelleniyor\n- `server_full`: açık oda sayısı sınırda\n- `rate_limited`: çok sık denendi\n- `bad_message`: ilk mesaj bozuk ya da 10 saniyede gelmedi",
+        "enum": [
+          "room_not_found",
+          "room_full",
+          "upgrade_required",
+          "server_restarting",
+          "server_full",
+          "rate_limited",
+          "bad_message"
+        ]
+      }
+    }
+  }
+}

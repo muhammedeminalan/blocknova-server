@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/muhammedeminalan/blocknova-server/internal/apidocs"
 	"github.com/muhammedeminalan/blocknova-server/internal/lobby"
 	"github.com/muhammedeminalan/blocknova-server/internal/room"
 	"github.com/muhammedeminalan/blocknova-server/internal/ws"
@@ -50,6 +51,8 @@ func run(log *slog.Logger) error {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /v1/duel", ws.NewHandler(rooms, log, cfg.trustProxy))
+	mux.Handle("GET /docs", apidocs.Handler())
+	mux.Handle("GET /docs/", apidocs.Handler())
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 	server := &http.Server{
 		Addr: cfg.addr, Handler: mux,

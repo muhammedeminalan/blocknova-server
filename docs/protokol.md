@@ -3,6 +3,8 @@
 Telefon ile sunucu `ws://…/v1/duel` adresinde JSON mesajlarla konuşur. Kodu: `internal/protocol/protocol.go`.
 Android karşılığı: BlockNova reposunda `DuelMessages.kt`.
 
+Tarayıcıda okumak için: sunucu çalışırken `/docs`, örneğin <http://localhost:8080/docs>.
+
 **Kural:** değeri sıfır, boş ya da `false` olan alan hiç gönderilmez. Okuyan taraf eksik alanı sıfır sayar.
 
 ## Telefon → sunucu

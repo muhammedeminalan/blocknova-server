@@ -21,6 +21,8 @@ make run
 make bot
 ```
 
+Mesajların belgesi: sunucu çalışırken <http://localhost:8080/docs>.
+
 Telefonda denemek için `make run` ekrana Android kurulum komutunu da yazar.
 
 ## Durum
@@ -59,6 +61,7 @@ make test
 | `internal/protocol/` | Telefonla konuşulan JSON mesajları |
 | `internal/ws/` | WebSocket bağlantıları ve sınırlar |
 | `internal/bot/` | Sahte oyuncunun kendisi |
+| `internal/apidocs/` | `/docs` sayfası: mesajların tarayıcıda okunan belgesi |
 | `contracts/duel/v1/` | iOS'un ürettiği örnek oyunlar. **Elle değiştirilmez** |
 | **`docs/dosyalar.md`** | **Hangi dosya ne iş yapıyor?** |
 | `docs/protokol.md` | Telefon ile sunucu arasındaki mesajlar |

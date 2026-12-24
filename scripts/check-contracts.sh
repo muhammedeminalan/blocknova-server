@@ -12,7 +12,8 @@ source="https://raw.githubusercontent.com/muhammedeminalan/BlockNova/main"
 
 for file in contracts/duel/v1/games.json contracts/duel/v1/sequence.json; do
   # curl dosyayı indirir (-f: 404 gelirse hata ver), cmp yereldekiyle bayt bayt karşılaştırır.
-  if curl -fsSL "$source/$file" | cmp - "$file"; then
+  # --retry: GitHub bir anlığına cevap vermezse (503 gibi) hemen kalmaz, 5 kez daha dener.
+  if curl -fsSL --retry 5 "$source/$file" | cmp - "$file"; then
     echo "aynı: $file"
   else
     echo "FARKLI ya da indirilemedi: $file" >&2

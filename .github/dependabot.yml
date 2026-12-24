@@ -1,0 +1,11 @@
+# Go paketlerinin ve GitHub Actions adımlarının yeni sürümü çıkınca haftada bir PR açar.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

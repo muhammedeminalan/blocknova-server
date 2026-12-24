@@ -1,0 +1,11 @@
+# Derlenen program
+/bin/
+
+# Gizli ayarlar. Repo herkese açık olabilir; şifre ve anahtar asla eklenmez.
+.env
+.env.*
+*.pem
+*.key
+
+# macOS
+.DS_Store

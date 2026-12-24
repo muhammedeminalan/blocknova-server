@@ -1,0 +1,49 @@
+# Her push'ta ve pull request'te kodu denetler. Bir adım kalırsa sonrakiler çalışmaz.
+# Aynı denetimlerin yereldeki hali: make check
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**", "fix/**"]
+  pull_request:
+    branches: [main]
+  # Kod değişmese de yeni güvenlik açıkları bulunabilir: her pazartesi 06.00 (UTC) yeniden bak.
+  schedule:
+    - cron: "0 6 * * 1"
+
+# Bu iş yalnızca kodu okur; repoya bir şey yazamaz.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Go sürümü tek yerde, go.mod'da yazar.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # gofmt -l biçimi bozuk dosyaları listeler; liste boş olmalı.
+      - name: Biçim ve vet
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+
+      # -race: iki goroutine aynı veriye kilitsiz dokunursa yakalar.
+      - name: Testler
+        run: go test -race ./...
+
+      - name: Rastgele hamleler
+        run: go test -run '^$' -fuzz FuzzPlace -fuzztime 20s ./internal/rules
+
+      - name: Örnekler BlockNova ile aynı mı?
+        run: ./scripts/check-contracts.sh
+
+      # Kullandığımız Go sürümünde ve paketlerde bilinen güvenlik açığı var mı?
+      - name: Güvenlik açıkları
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

@@ -8,7 +8,7 @@
 //	ADDR           dinlenecek adres            (varsayılan ":8080")
 //	MAX_ROOMS      aynı anda en çok oda        (varsayılan 2000)
 //	MATCH_SECONDS  oyun süresi; denemeler için (varsayılan 120)
-//	TRUST_PROXY    Caddy arkasındaysa "true"   (varsayılan "false")
+//	TRUST_PROXY    Render'da "cloudflare", Caddy arkasındaysa "true" (varsayılan "false")
 package main
 
 import (
@@ -50,7 +50,7 @@ func run(log *slog.Logger) error {
 	rooms := lobby.New(cfg.room, cfg.maxRooms, log)
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /v1/duel", ws.NewHandler(rooms, log, cfg.trustProxy))
+	mux.Handle("GET /v1/duel", ws.NewHandler(rooms, log, cfg.ipHeader))
 	mux.Handle("GET /docs", apidocs.Handler())
 	mux.Handle("GET /docs/", apidocs.Handler())
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
@@ -88,10 +88,10 @@ func run(log *slog.Logger) error {
 }
 
 type config struct {
-	addr       string
-	maxRooms   int
-	trustProxy bool
-	room       room.Config
+	addr     string
+	maxRooms int
+	ipHeader string // oyuncunun gerçek IP'sini taşıyan başlık; boşsa bağlantının kendi adresi kullanılır
+	room     room.Config
 }
 
 // loadConfig ayarları okur. Hatalı ayarda sunucu hiç açılmaz; yanlış ayarla sessizce
@@ -109,14 +109,26 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return cfg, err
 	}
 	cfg.room.Duration = time.Duration(seconds) * time.Second
-	if text := getenv("TRUST_PROXY"); text != "" {
-		trust, err := strconv.ParseBool(text)
-		if err != nil {
-			return cfg, fmt.Errorf("TRUST_PROXY true ya da false olmalı: %q", text)
-		}
-		cfg.trustProxy = trust
+	header, err := readProxy(getenv("TRUST_PROXY"))
+	if err != nil {
+		return cfg, err
 	}
+	cfg.ipHeader = header
 	return cfg, nil
+}
+
+// readProxy önümüzdeki vekilin gerçek IP'yi hangi başlığa yazdığını döner; vekil yoksa boştur.
+func readProxy(text string) (string, error) {
+	switch text {
+	case "", "false":
+		return "", nil
+	case "true":
+		return "X-Forwarded-For", nil
+	case "cloudflare":
+		return "CF-Connecting-IP", nil
+	default:
+		return "", fmt.Errorf("TRUST_PROXY true, false ya da cloudflare olmalı: %q", text)
+	}
 }
 
 // readPositive ayar verilmişse sıfırdan büyük bir sayı olarak okur; verilmemişse dokunmaz.

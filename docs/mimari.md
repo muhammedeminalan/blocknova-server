@@ -69,6 +69,7 @@ Yazım kuralları: [kod-ilkeleri.md](kod-ilkeleri.md)
 | Neden veritabanı yok? | Karar (2026-12-25): ilk sürümde hiçbir şey kaydedilmez. Oda bellekte durur, maç bitince silinir. Maç geçmişi istenirse PostgreSQL eklenir |
 | Neden HTTP değil WebSocket? | Rakibin puanı kendiliğinden gelmeli. HTTP'de telefon sürekli "bir şey var mı?" diye sorardı |
 | Neden tek sunucu? | Odalar bellekte durur; iki oyuncunun aynı makinede buluşması en basit böyle sağlanır |
+| Oyuncunun IP'si nereden bilinir? | Kod tahminini yavaşlatmak için her IP dakikada 60 kez odaya girebilir. Render'da bütün bağlantılar Render'ın kendi adresinden gelir; gerçek IP'yi Cloudflare `CF-Connecting-IP` başlığına yazar. `TRUST_PROXY=cloudflare` bu başlığı okutur. Ayar unutulursa bütün oyuncular tek IP sayılır |
 | Neden `internal/`? | Bu kod bir kütüphane değil. Go, dışarıdan kullanılmasını engeller |
 
 ## Üç dil nasıl aynı kalıyor?

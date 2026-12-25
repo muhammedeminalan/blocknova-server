@@ -74,7 +74,7 @@ Ağ, saat ve rastgelelik bilmez. Aynı girdiye her zaman aynı cevabı verir.
 | `conn.go` | Gönderme kuyruğu ve 5 saniyede bir yoklama (ping) |
 | `encode.go` | Odanın olayını JSON mesajına çevirir |
 | `limit.go` | Hız sınırları: çok mesaj atanı ve kod tahmin edeni durdurur |
-| `handler_test.go` | Gerçek ağda bot maçları: kopma, 25 maç aynı anda, bozuk mesajlar |
+| `handler_test.go` | Gerçek ağda bot maçları: kopma, 25 maç aynı anda, bozuk mesajlar, IP başına giriş sınırı |
 
 ## `internal/apidocs/`: tarayıcıda okunan belge
 

@@ -1,9 +1,11 @@
 package ws
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -22,11 +24,16 @@ import (
 
 func startServer(t *testing.T) string {
 	t.Helper()
+	return startServerBehind(t, "", slog.New(slog.DiscardHandler))
+}
+
+// startServerBehind bir vekil sunucunun arkasındaymış gibi başlatır: oyuncunun IP'si ipHeader başlığından okunur.
+func startServerBehind(t *testing.T, ipHeader string, log *slog.Logger) string {
+	t.Helper()
 	cfg := room.DefaultConfig()
 	cfg.Countdown, cfg.Duration, cfg.Grace = 100*time.Millisecond, 1500*time.Millisecond, 2*time.Second
-	log := slog.New(slog.DiscardHandler)
 	l := lobby.New(cfg, 100, log)
-	server := httptest.NewServer(NewHandler(l, log, false))
+	server := httptest.NewServer(NewHandler(l, log, ipHeader))
 	t.Cleanup(func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
@@ -116,9 +123,15 @@ func TestManyMatchesAtOnce(t *testing.T) {
 // dial bağlanıp ham metin yollar ve ilk cevabı döner. Bağlantı cevapsız kapanırsa ok false olur.
 func dial(t *testing.T, url, first string) (reply protocol.ServerMessage, ok bool) {
 	t.Helper()
+	return dialWith(t, url, first, nil)
+}
+
+// dialWith dial gibidir ama bağlanırken başlık da ekler.
+func dialWith(t *testing.T, url, first string, header http.Header) (reply protocol.ServerMessage, ok bool) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	socket, _, err := websocket.Dial(ctx, url, nil)
+	socket, _, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPHeader: header})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,6 +208,47 @@ func TestCodeGuessingIsSlowedDown(t *testing.T) {
 	}
 	if !limiter.allow("5.6.7.8") {
 		t.Fatal("başka IP de engellendi")
+	}
+}
+
+// Render'da bütün bağlantılar aynı vekil sunucudan gelir. Sınır gerçek IP'ye göre sayılmazsa
+// tek kişi herkesin giriş hakkını bitirir.
+func TestPlayersBehindCloudflareHaveSeparateLimits(t *testing.T) {
+	t.Parallel()
+	url := startServerBehind(t, "CF-Connecting-IP", slog.New(slog.DiscardHandler))
+	join := func(ip, forwarded string) string {
+		header := http.Header{"Cf-Connecting-Ip": {ip}, "X-Forwarded-For": {forwarded}}
+		reply, _ := dialWith(t, url, `{"type":"join","proto":1,"rules":1,"code":"YANLIS"}`, header)
+		return reply.Reason
+	}
+	// Biraz fazladan dene: test sürerken kovaya birkaç jeton eklenir.
+	for range attemptsPerMinute + 10 {
+		join("1.2.3.4", "9.9.9.9")
+	}
+	if reason := join("5.6.7.8", "9.9.9.9"); reason != protocol.RoomNotFound {
+		t.Errorf("başka oyuncu da engellendi: %s", reason)
+	}
+	if reason := join("1.2.3.4", "8.8.8.8"); reason != protocol.RateLimited {
+		t.Errorf("uydurma X-Forwarded-For ile sınır aşıldı: %s", reason)
+	}
+}
+
+// Ayar açıkken başlık gelmiyorsa herkes yine tek IP sayılır. Bu sessizce olmamalı.
+func TestMissingIPHeaderIsLogged(t *testing.T) {
+	t.Parallel()
+	for name, header := range map[string]http.Header{"var": {"Cf-Connecting-Ip": {"1.2.3.4"}}, "yok": nil} {
+		var logs bytes.Buffer
+		h := NewHandler(nil, slog.New(slog.NewTextHandler(&logs, nil)), "CF-Connecting-IP")
+		ip := h.clientIP(&http.Request{Header: header, RemoteAddr: "10.0.0.1:5000"})
+		if warned := strings.Contains(logs.String(), "level=WARN"); warned != (header == nil) {
+			t.Errorf("başlık %s: uyarı %v, günlük %q", name, warned, logs.String())
+		}
+		if want := map[string]string{"var": "1.2.3.4", "yok": "10.0.0.1"}[name]; ip != want {
+			t.Errorf("başlık %s: IP %q, beklenen %q", name, ip, want)
+		}
+		if header == nil && strings.Contains(logs.String(), "10.0.0.1") {
+			t.Error("günlüğe IP adresi yazıldı")
+		}
 	}
 }
 

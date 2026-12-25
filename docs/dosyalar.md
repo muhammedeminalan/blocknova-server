@@ -26,6 +26,7 @@ internal/rules     "Parça sığıyor mu, kaç puan?"      kural kitabı
 | `cmd/duel-server/main.go` | Sunucunun başlangıç noktası. Ayarları okur, parçaları birleştirir, `Ctrl+C` gelince süren maçları bekleyip kapanır |
 | `cmd/duel-server/main_test.go` | Yanlış ayarla sunucunun açılmadığını dener |
 | `cmd/duelbot/main.go` | Bot programı: iki botla maç yapar ya da telefondaki odana rakip gönderir |
+| `cmd/duelload/main.go` | Yük testi: aynı anda çok sayıda bot maçı yapar; tamamlanan maçı, kopmayı ve cevap süresini yazar |
 
 ## `internal/rules/`: oyun kuralları
 

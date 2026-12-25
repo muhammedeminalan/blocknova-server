@@ -1,7 +1,7 @@
 # Sık kullanılan komutlar. Yalnızca "make" yazınca liste çıkar.
 
 .DEFAULT_GOAL := help
-.PHONY: help run bot test check fuzz contracts
+.PHONY: help run bot load test check fuzz contracts
 
 help: ## Bu listeyi gösterir
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -11,6 +11,9 @@ run: ## Sunucuyu bu bilgisayarda başlatır (durdurmak için Ctrl+C)
 
 bot: ## İki bot çalışan sunucuda bir maç yapar. Telefondaki odaya bot göndermek: make bot code=ABC234
 	go run ./cmd/duelbot $(if $(code),-code $(code))
+
+load: ## Yük testi: aynı anda çok sayıda bot maçı. Örnek: make load rooms=200
+	go run ./cmd/duelload -fake-ips -rooms $(or $(rooms),50)
 
 test: ## Hızlı testler
 	go test ./...

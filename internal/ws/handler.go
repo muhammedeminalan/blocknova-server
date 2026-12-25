@@ -38,17 +38,19 @@ const (
 
 // Handler telefon bağlantılarını karşılar.
 type Handler struct {
-	lobby      *lobby.Lobby
-	log        *slog.Logger
-	attempts   *ipLimiter
-	trustProxy bool
+	lobby    *lobby.Lobby
+	log      *slog.Logger
+	attempts *ipLimiter
+	ipHeader string
 }
 
-// NewHandler kurucudur. trustProxy yalnızca sunucu Caddy'nin arkasındayken true olmalıdır:
-// o zaman gerçek IP, Caddy'nin yazdığı başlıktan okunur. Doğrudan internete açık bir sunucuda
-// true olursa herkes bu başlığı uydurup sınırı aşabilir.
-func NewHandler(l *lobby.Lobby, log *slog.Logger, trustProxy bool) *Handler {
-	return &Handler{lobby: l, log: log, attempts: newIPLimiter(), trustProxy: trustProxy}
+// NewHandler kurucudur. ipHeader, oyuncunun gerçek IP'sini taşıyan başlığın adıdır.
+//
+// Sunucunun önünde bir vekil (proxy) varsa bütün bağlantılar o vekilin IP'sinden gelir. Gerçek IP'yi
+// vekil bir başlığa yazar: Cloudflare "CF-Connecting-IP", Caddy "X-Forwarded-For" kullanır.
+// Vekil yoksa boş bırakılmalıdır: yoksa herkes bu başlığı uydurup giriş sınırını aşabilir.
+func NewHandler(l *lobby.Lobby, log *slog.Logger, ipHeader string) *Handler {
+	return &Handler{lobby: l, log: log, attempts: newIPLimiter(), ipHeader: ipHeader}
 }
 
 // ServeHTTP bir telefonun bağlantısı boyunca çalışır; bağlantı bitince döner.
@@ -179,12 +181,14 @@ func readMessage(ctx context.Context, socket *websocket.Conn) (protocol.ClientMe
 
 // clientIP telefonun IP adresidir.
 func (h *Handler) clientIP(r *http.Request) string {
-	if h.trustProxy {
-		// Listenin SONUNDAKİ adresi Caddy yazmıştır; öncekileri istemci uydurmuş olabilir.
-		list := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+	if h.ipHeader != "" {
+		// Başlık bir liste olabilir. SONUNDAKİ adresi vekil yazmıştır; öncekileri istemci uydurmuş olabilir.
+		list := strings.Split(r.Header.Get(h.ipHeader), ",")
 		if ip := strings.TrimSpace(list[len(list)-1]); ip != "" {
 			return ip
 		}
+		// Bu durumda bütün oyuncular tek IP sayılır ve giriş sınırını paylaşır.
+		h.log.Warn("gerçek IP başlığı gelmedi", "header", h.ipHeader)
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

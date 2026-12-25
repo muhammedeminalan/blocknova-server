@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"net/http"
 	"time"
 
 	"github.com/coder/websocket"
@@ -31,6 +32,10 @@ type Options struct {
 	DropAfter time.Duration // sıfırdan büyükse oyunun bu anında bağlantıyı bilerek koparır
 	OnCode    func(code string)
 	OnDrop    func(err error) // bağlantı kopup yeniden bağlanılırken çağrılır; kopma gizli kalmasın
+
+	// Yük testi içindir (cmd/duelload).
+	Header http.Header              // bağlanırken eklenen başlıklar
+	OnAck  func(wait time.Duration) // hamlenin gönderilmesi ile sunucunun "aldım" demesi arasındaki süre
 }
 
 // bot bir oyuncunun durumudur. Tek goroutine kullanır.
@@ -43,6 +48,7 @@ type bot struct {
 	session     *rules.Session
 	seq         int
 	unacked     []protocol.ClientMessage // sunucunun henüz "aldım" demediği hamleler
+	movedAt     time.Time                // son hamlenin zamanı
 	playAt      time.Time
 	endAt       time.Time
 	dropAt      time.Time
@@ -77,7 +83,7 @@ func Play(ctx context.Context, options Options) (protocol.ServerMessage, error) 
 }
 
 func (b *bot) connect(ctx context.Context, hello protocol.ClientMessage) error {
-	socket, _, err := websocket.Dial(ctx, b.URL, nil)
+	socket, _, err := websocket.Dial(ctx, b.URL, &websocket.DialOptions{HTTPHeader: b.Header})
 	if err != nil {
 		return fmt.Errorf("sunucuya bağlanılamadı: %w", err)
 	}
@@ -186,6 +192,10 @@ func (b *bot) start(m protocol.ServerMessage) error {
 // acknowledged onaylanan hamleleri listeden siler. Bağlantı yeni kurulduysa
 // kalanları yeniden yollar; aynı hamle iki kez giderse sunucu ikincisini yok sayar.
 func (b *bot) acknowledged(ctx context.Context, seq int) error {
+	// Yalnızca son hamlenin cevabı ölçülür; kopup dönerken gelen cevap hız hakkında bir şey söylemez.
+	if b.OnAck != nil && !b.resuming && len(b.unacked) > 0 && seq == b.seq {
+		b.OnAck(time.Since(b.movedAt))
+	}
 	for len(b.unacked) > 0 && b.unacked[0].Seq <= seq {
 		b.unacked = b.unacked[1:]
 	}
@@ -242,5 +252,6 @@ func (b *bot) playOne() protocol.ClientMessage {
 		Score: b.session.Score(), Board: protocol.FormatBoard(b.session.Board()),
 	}
 	b.unacked = append(b.unacked, move)
+	b.movedAt = time.Now()
 	return move
 }

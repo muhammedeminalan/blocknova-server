@@ -16,7 +16,7 @@ Sunucu hakemdir: telefon hamleyi gönderir, puanı ve sonucu sunucu belirler.
 - `internal/room`: bir maçın akışı. `internal/lobby`: kod → oda. `internal/ws`: telefonla konuşma.
 - `internal/protocol`: JSON mesajları. Alan adı değişirse eski uygulamalar bozulur;
   `internal/apidocs/asyncapi.json` ve `docs/protokol.md` ile birlikte değişir.
-- `internal/bot`, `cmd/duelbot`: sahte oyuncu. `cmd/duel-server`: sunucunun kendisi.
+- `internal/bot`, `cmd/duelbot`: sahte oyuncu. `cmd/duelload`: yük testi. `cmd/duel-server`: sunucunun kendisi.
 - Dosya dosya görevler: `docs/dosyalar.md`. Yeni dosya eklenince oraya da yazılır.
 - `contracts/duel/v1`: iOS'un ürettiği örnek oyunlar. **Elle değiştirme.** Test kalıyorsa hata kodda aranır.
 

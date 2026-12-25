@@ -55,6 +55,7 @@ make test
 |---|---|
 | `cmd/duel-server/` | Sunucu programı |
 | `cmd/duelbot/` | Telefonsuz deneme için sahte oyuncu |
+| `cmd/duelload/` | Yük testi: aynı anda yüzlerce bot maçı ([sonuçlar](docs/yuk-testi.md)) |
 | `internal/rules/` | Oyun kuralları: tahta, puan, parça sırası |
 | `internal/room/` | Bir maç: bekleme, 3-2-1, oyun, kopma, sonuç |
 | `internal/lobby/` | Oda kodu üretir, koddan odayı bulur |
